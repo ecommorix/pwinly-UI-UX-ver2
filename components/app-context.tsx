@@ -7,6 +7,14 @@ import {
   useState,
   type ReactNode,
 } from "react"
+import {
+  PROJECTS,
+  KANBAN_PROJECTS,
+  getProjectById as resolveStaticProject,
+  type Project,
+  type KanbanProject,
+  type KanbanColumnId,
+} from "@/lib/data"
 
 type Toast = {
   id: number
@@ -26,6 +34,11 @@ type AppCtx = {
   dismissToast: (id: number) => void
   recent: RecentItem[]
   addRecent: (item: RecentItem) => void
+  projects: Project[]
+  kanban: KanbanProject[]
+  addProject: (project: Project) => void
+  moveProject: (id: string, column: KanbanColumnId) => void
+  getProject: (id: string) => Project | undefined
 }
 
 const Ctx = createContext<AppCtx | null>(null)
@@ -43,6 +56,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [recent, setRecent] = useState<RecentItem[]>([
     { id: "d-ai101", title: "AI 101", href: "/drafts" },
   ])
+  const [projects, setProjects] = useState<Project[]>(PROJECTS)
+  const [kanban, setKanban] = useState<KanbanProject[]>(KANBAN_PROJECTS)
 
   const dismissToast = useCallback((id: number) => {
     setToasts((t) => t.filter((x) => x.id !== id))
@@ -66,6 +81,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const addProject = useCallback((project: Project) => {
+    setProjects((p) => [project, ...p])
+  }, [])
+
+  const moveProject = useCallback((id: string, column: KanbanColumnId) => {
+    setKanban((prev) => prev.map((p) => (p.id === id ? { ...p, column } : p)))
+  }, [])
+
+  const getProject = useCallback(
+    (id: string): Project | undefined => {
+      const local = projects.find((p) => p.id === id)
+      if (local) return local
+      return resolveStaticProject(id)
+    },
+    [projects],
+  )
+
   return (
     <Ctx.Provider
       value={{
@@ -78,6 +110,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dismissToast,
         recent,
         addRecent,
+        projects,
+        kanban,
+        addProject,
+        moveProject,
+        getProject,
       }}
     >
       {children}

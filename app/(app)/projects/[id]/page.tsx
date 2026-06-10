@@ -8,7 +8,7 @@ import { useApp } from "@/components/app-context"
 import { Avatar, Button, useClickOutside } from "@/components/ui-kit"
 import { WorkspaceTabsLocal } from "@/components/project-tabs"
 import { MembersModal } from "@/components/members-modal"
-import { PROJECTS, STATUS_META, type ProjectStatus } from "@/lib/data"
+import { STATUS_META, type ProjectStatus } from "@/lib/data"
 import {
   ArrowLeft,
   ChevronDown,
@@ -25,8 +25,8 @@ export default function ProjectDetailPage({
 }) {
   const { id } = use(params)
   const router = useRouter()
-  const { toast, addRecent } = useApp()
-  const project = PROJECTS.find((p) => p.id === id)
+  const { toast, addRecent, getProject } = useApp()
+  const project = getProject(id)
   const [tab, setTab] = useState("overview")
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? "Preparing")
   const [statusOpen, setStatusOpen] = useState(false)

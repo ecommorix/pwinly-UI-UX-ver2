@@ -33,7 +33,7 @@ const WB_STATUS_COLORS: Record<Workbook["status"], string> = {
   "In Review": "#D946EF",
 }
 
-export default function WorkbooksPage() {
+export function WorkbooksView({ base = "/answer-bank" }: { base?: string }) {
   const { toast } = useApp()
   const [view, setView] = useState<"list" | "detail">("list")
   const [activeName, setActiveName] = useState("")
@@ -49,7 +49,7 @@ export default function WorkbooksPage() {
 
   return (
     <PageContainer>
-      <WorkspaceTabs base="/answer-bank" />
+      <WorkspaceTabs base={base} />
       <div className="pt-6">
         <PageHeading
           title="Q&A Workbooks"
@@ -106,6 +106,10 @@ export default function WorkbooksPage() {
       </div>
     </PageContainer>
   )
+}
+
+export default function WorkbooksPage() {
+  return <WorkbooksView base="/answer-bank" />
 }
 
 const HOW_IT_WORKS = [

@@ -8,17 +8,16 @@ import { NewCard, cardGrid } from "@/components/document-card"
 import { ProjectCard } from "@/components/project-card"
 import { ProjectsBoard } from "@/components/projects-board"
 import { CreateProjectModal } from "@/components/create-project-modal"
-import { Button, Tooltip } from "@/components/ui-kit"
+import { Button, Tooltip, StatusBadge } from "@/components/ui-kit"
 import { cn } from "@/lib/utils"
-import { PROJECTS, KANBAN_PROJECTS, type Project } from "@/lib/data"
+import { type Project } from "@/lib/data"
 import { Search, Rows3, LayoutGrid, Kanban, Plus } from "lucide-react"
 
 type View = "list" | "grid" | "board"
 
 export default function ProjectsPage() {
-  const { toast, addRecent } = useApp()
+  const { toast, addRecent, projects, kanban, addProject, moveProject } = useApp()
   const router = useRouter()
-  const [projects, setProjects] = useState<Project[]>(PROJECTS)
   const [modalOpen, setModalOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [view, setView] = useState<View>("board")
@@ -33,10 +32,10 @@ export default function ProjectsPage() {
 
   const boardProjects = useMemo(
     () =>
-      KANBAN_PROJECTS.filter((p) =>
+      kanban.filter((p) =>
         p.name.toLowerCase().includes(query.toLowerCase()),
       ),
-    [query],
+    [kanban, query],
   )
 
   const viewOptions = [
@@ -48,7 +47,7 @@ export default function ProjectsPage() {
   const create = (name: string) => {
     const id = `p-new-${Date.now()}`
     const project: Project = { id, name, private: true, status: "Preparing" }
-    setProjects((p) => [project, ...p])
+    addProject(project)
     setModalOpen(false)
     toast(`Created project: ${name}`)
     addRecent({ id, title: name, href: `/projects/${id}` })
@@ -103,7 +102,7 @@ export default function ProjectsPage() {
         />
         {view === "board" ? (
           <div className="mt-6">
-            <ProjectsBoard projects={boardProjects} onNew={() => setModalOpen(true)} />
+            <ProjectsBoard projects={boardProjects} onNew={() => setModalOpen(true)} onMove={moveProject} />
           </div>
         ) : view === "grid" ? (
           <div className={`${cardGrid} mt-6`}>
@@ -127,7 +126,7 @@ export default function ProjectsPage() {
                 )}
               >
                 <span className="text-[14px] font-medium text-foreground">{p.name}</span>
-                <span className="text-[13px] text-muted-foreground">{p.status}</span>
+                <StatusBadge status={p.status} />
               </button>
             ))}
           </div>

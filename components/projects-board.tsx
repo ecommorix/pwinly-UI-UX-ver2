@@ -7,6 +7,7 @@ import { useClickOutside } from "./ui-kit"
 import { cn } from "@/lib/utils"
 import {
   KANBAN_COLUMNS,
+  STATUS_META,
   type KanbanProject,
   type KanbanColumnId,
 } from "@/lib/data"
@@ -60,7 +61,17 @@ function AvatarStack({
 }
 
 /* ---------- Project card ---------- */
-function BoardCard({ project }: { project: KanbanProject }) {
+function BoardCard({
+  project,
+  onDragStart,
+  onDragEnd,
+  dragging,
+}: {
+  project: KanbanProject
+  onDragStart: () => void
+  onDragEnd: () => void
+  dragging: boolean
+}) {
   const router = useRouter()
   const { toast, addRecent } = useApp()
   const [menu, setMenu] = useState(false)
@@ -75,8 +86,18 @@ function BoardCard({ project }: { project: KanbanProject }) {
 
   return (
     <div
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move"
+        e.dataTransfer.setData("text/plain", project.id)
+        onDragStart()
+      }}
+      onDragEnd={onDragEnd}
       onClick={open}
-      className="group cursor-pointer rounded-lg border border-border bg-card transition-fast hover:border-primary/40 hover:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.08)]"
+      className={cn(
+        "group cursor-grab rounded-lg border border-border bg-card transition-fast hover:border-primary/40 hover:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.08)] active:cursor-grabbing",
+        dragging && "opacity-50",
+      )}
     >
       <div className="p-3.5">
         <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
@@ -184,23 +205,50 @@ function ColumnMenu({ name }: { name: string }) {
 export function ProjectsBoard({
   projects,
   onNew,
+  onMove,
 }: {
   projects: KanbanProject[]
   onNew: () => void
+  onMove: (id: string, column: KanbanColumnId) => void
 }) {
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [overColumn, setOverColumn] = useState<KanbanColumnId | null>(null)
+
   return (
     <div className="-mx-6 overflow-x-auto px-6 pb-4 scrollbar-thin">
       <div className="flex min-w-max gap-4">
         {KANBAN_COLUMNS.map((col) => {
           const items = projects.filter((p) => p.column === col.id)
+          const color = STATUS_META[col.status].color
+          const isOver = overColumn === col.id
           return (
             <div
               key={col.id}
-              className="flex w-[264px] shrink-0 flex-col rounded-xl bg-secondary"
+              onDragOver={(e) => {
+                e.preventDefault()
+                e.dataTransfer.dropEffect = "move"
+                if (overColumn !== col.id) setOverColumn(col.id)
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  setOverColumn((c) => (c === col.id ? null : c))
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                const id = e.dataTransfer.getData("text/plain") || draggingId
+                if (id) onMove(id, col.id)
+                setOverColumn(null)
+                setDraggingId(null)
+              }}
+              className={cn(
+                "flex w-[264px] shrink-0 flex-col rounded-xl bg-secondary transition-fast",
+                isOver && "ring-2 ring-primary/40",
+              )}
             >
               <div className="flex items-center justify-between px-3 py-3">
                 <div className="flex items-center gap-2">
-                  <ColumnIcon id={col.id} color={col.color} />
+                  <ColumnIcon id={col.id} color={color} />
                   <span className="text-[13px] font-semibold text-foreground">
                     {col.id}
                   </span>
@@ -212,7 +260,16 @@ export function ProjectsBoard({
               </div>
               <div className="flex flex-col gap-2.5 px-2.5 pb-2.5">
                 {items.map((p) => (
-                  <BoardCard key={p.id} project={p} />
+                  <BoardCard
+                    key={p.id}
+                    project={p}
+                    dragging={draggingId === p.id}
+                    onDragStart={() => setDraggingId(p.id)}
+                    onDragEnd={() => {
+                      setDraggingId(null)
+                      setOverColumn(null)
+                    }}
+                  />
                 ))}
                 <button
                   onClick={onNew}
